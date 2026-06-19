@@ -1,4 +1,5 @@
 
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { ALGORITHM_REGISTRY } from '../lib/algorithmRegistry.js'
@@ -7,15 +8,26 @@ import useAlgorithmPlayer from '../hooks/useAlgorithmPlayer.js'
 import Card from '../components/ui/Card.jsx'
 import Badge from '../components/ui/Badge.jsx'
 import Button from '../components/ui/Button.jsx'
+
+import ArrayControls from '../components/visualizer/ArrayControls.jsx'
 import VisualizerCanvas from '../components/visualizer/VisualizerCanvas.jsx'
+import VisualizerLegend from '../components/visualizer/VisualizerLegend.jsx'
+import PseudocodePanel from '../components/visualizer/PseudocodePanel.jsx'
 
 export default function Visualizer() {
   const { id } = useParams()
 
+  const [inputArray, setInputArray] = useState([
+    42,
+    17,
+    8,
+    31,
+  ])
+
   const algorithm = ALGORITHM_REGISTRY[id]
 
   const steps = algorithm
-    ? algorithm.generateSteps([42, 17, 8, 31])
+    ? algorithm.generateSteps(inputArray)
     : []
 
   const {
@@ -32,6 +44,11 @@ export default function Visualizer() {
     changeSpeed,
   } = useAlgorithmPlayer(steps)
 
+  function handleApplyArray(newArray) {
+    setInputArray(newArray)
+    resetSteps()
+  }
+
   if (!algorithm) {
     return (
       <main className="min-h-screen bg-background text-text-primary">
@@ -39,10 +56,6 @@ export default function Visualizer() {
           <h1 className="text-headline-lg">
             Algorithm not found
           </h1>
-
-          <p className="text-body-lg text-text-body mt-sm">
-            The algorithm "{id}" does not exist.
-          </p>
         </div>
       </main>
     )
@@ -55,23 +68,14 @@ export default function Visualizer() {
           <h1 className="text-headline-lg">
             No visualizer steps found
           </h1>
-
-          <p className="text-body-lg text-text-body mt-sm">
-            This algorithm did not generate any visualization steps.
-          </p>
         </div>
       </main>
     )
   }
 
-  const comparingIndexes = currentStep.comparing ?? []
-  const swappingIndexes = currentStep.swapping ?? []
-  const sortedIndexes = currentStep.sorted ?? []
-
   return (
     <main className="min-h-screen bg-background text-text-primary">
       <div className="max-w-5xl mx-auto px-md py-xl">
-        {/* Algorithm information */}
         <Card className="p-lg">
           <Badge variant="secondary">
             {algorithm.category}
@@ -90,10 +94,17 @@ export default function Visualizer() {
           </p>
         </Card>
 
-        {/* Visualizer */}
+        <Card className="p-lg mt-lg">
+          <ArrayControls
+            initialValue={inputArray}
+            onApply={handleApplyArray}
+            disabled={isPlaying}
+          />
+        </Card>
+
         <section className="mt-lg">
           <div className="flex items-center justify-between gap-md mb-sm">
-            <h2 className="text-headline-sm text-text-primary">
+            <h2 className="text-headline-sm">
               Visualizer State
             </h2>
 
@@ -103,7 +114,6 @@ export default function Visualizer() {
           </div>
 
           <Card className="p-md bg-code-surface">
-            {/* Current step header */}
             <div className="flex items-center justify-between gap-md">
               <p className="text-label-caps text-secondary uppercase tracking-widest">
                 Current Step
@@ -114,30 +124,21 @@ export default function Visualizer() {
               </p>
             </div>
 
-            {/* Array bars */}
             <VisualizerCanvas step={currentStep} />
 
-            {/* Step description */}
+            <div className="mt-md">
+              <VisualizerLegend />
+            </div>
+
             <p className="text-body-md text-text-body mt-md">
               {currentStep.description}
             </p>
 
-            {/* Temporary debugging information */}
-            <div className="mt-sm flex flex-col gap-xs">
-              <p className="font-mono text-code-md text-text-secondary">
-                Comparing: [{comparingIndexes.join(', ')}]
-              </p>
+            <PseudocodePanel
+              lines={algorithm.pseudocode}
+              activeLine={currentStep.pseudocodeLine}
+            />
 
-              <p className="font-mono text-code-md text-text-secondary">
-                Swapping: [{swappingIndexes.join(', ')}]
-              </p>
-
-              <p className="font-mono text-code-md text-text-secondary">
-                Sorted: [{sortedIndexes.join(', ')}]
-              </p>
-            </div>
-
-            {/* Playback speed */}
             <div className="mt-lg">
               <p className="text-body-md text-text-body mb-sm">
                 Playback Speed
@@ -167,7 +168,6 @@ export default function Visualizer() {
               </div>
             </div>
 
-            {/* Playback controls */}
             <div className="flex flex-wrap items-center justify-between gap-sm mt-lg">
               <Button
                 variant="ghost"
